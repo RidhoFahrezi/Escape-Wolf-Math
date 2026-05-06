@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Forest Survival</title>
+    <style>
+        :root {
+            --lightness: 60%;
+            --forest-color: #2e7d32;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: hsl(120, 40%, var(--lightness));
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- SISTEM LAYAR --- */
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            padding: 20px;
+            background: rgba(0,0,0,0.6);
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .screen.active { display: flex; }
+
+        input {
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            border: none;
+            margin-bottom: 20px;
+            width: 80%;
+            max-width: 300px;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border-radius: 10px;
+            border: none;
+            background: #ff9800;
+            color: white;
+            font-weight: bold;
+            transition: 0.2s;
+            margin: 5px;
+        }
+
+        button:hover { transform: scale(1.05); background: #f57c00; }
+        .btn-red { background: #e53935; }
+        .btn-green { background: #43a047; }
+
+        /* --- LAYOUT GAME (1:3) --- */
+        #game-screen {
+            padding: 0;
+            background: transparent;
+        }
+
+        /* 1 Bagian Atas (Visual) */
+        .visual-section {
+            height: 25vh;
+            width: 100%;
+            background: url('https://www.transparenttextures.com/patterns/forest.png'), 
+                        linear-gradient(to bottom, #4caf50, #2e7d32);
+            position: relative;
+            border-bottom: 5px solid #3e2723;
+        }
+
+        /* 3 Bagian Bawah (Logic Area) */
+        .ui-section {
+            height: 75vh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Perbandingan 1:2 di dalam UI Section */
+        .question-area {
+            flex: 1; /* 1 Bagian */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0,0,0,0.8);
+            font-size: 1.5rem;
+            padding: 10px;
+        }
+
+        .answer-area {
+            flex: 2; /* 2 Bagian */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly;
+            align-items: center;
+            background: rgba(40,40,40,0.9);
+            padding: 20px;
+        }
+
+        .answer-btn {
+            width: 90%;
+            max-width: 400px;
+            padding: 20px;
+            font-size: 1.3rem;
+        }
+
+        /* --- ELEMEN VISUAL --- */
+        #track {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .char {
+            position: absolute;
+            bottom: 20px;
+            font-size: 3rem;
+            transition: left 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #wolf { left: 0; z-index: 2; }
+        #player { left: 80%; z-index: 1; }
+
+        .shape { margin: 10px auto; }
+        .circle { width: 60px; height: 60px; border-radius: 50%; background: #ffeb3b; }
+        .square { width: 60px; height: 60px; background: #f44336; }
+        .triangle { width: 0; height: 0; border-left: 30px solid transparent; border-right: 30px solid transparent; border-bottom: 60px solid #2196f3; }
+
+        #countdown-text { font-size: 8rem; font-weight: bold; color: #ffeb3b; }
+    </style>
+</head>
+<body>
+
+    <div id="screen-name" class="screen active">
+        <h1>MATH FOREST SURVIVAL</h1>
+        <input type="text" id="input-name" placeholder="Masukkan Namamu..." maxlength="12">
+        <button onclick="goToMenu()">MASUK</button>
+    </div>
+
+    <div id="screen-menu" class="screen">
+        <h2 id="welcome-text">Halo!</h2>
+        <p>Pilih Level Tantangan:</p>
+        <button onclick="confirmLevel(1)" class="btn-green">LEVEL 1: PEMULA</button>
+        <button onclick="confirmLevel(2)" style="background:#fbc02d">LEVEL 2: NORMAL</button>
+        <button onclick="confirmLevel(3)" class="btn-red">LEVEL 3: PRO</button>
+    </div>
+
+    <div id="screen-confirm" class="screen">
+        <h2 id="confirm-text">Apakah anda yakin memilih level ini?</h2>
+        <div>
+            <button onclick="startCountdown()" class="btn-green">YA</button>
+            <button onclick="backToMenu()" class="btn-red">TIDAK</button>
+        </div>
+    </div>
+
+    <div id="screen-countdown" class="screen">
+        <div id="countdown-text">3</div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="visual-section">
+            <div id="track">
+                <div id="wolf" class="char">🐺</div>
+                <div id="player" class="char">🏃</div>
+            </div>
+            <div style="position:absolute; top:10px; right:10px; background:rgba(0,0,0,0.5); padding:5px 15px; border-radius:20px;">
+                Waktu: <span id="timer-display">0</span>s
+            </div>
+        </div>
+        <div class="ui-section">
+            <div class="question-area" id="question-box">
+                </div>
+            <div class="answer-area" id="btn-container">
+                </div>
+        </div>
+    </div>
+
+    <div id="screen-over" class="screen">
+        <h1 style="color:#f44336">TERTANGKAP!</h1>
+        <p id="final-stats"></p>
+        <button onclick="location.reload()" class="btn-green">MAIN LAGI</button>
+    </div>
+
+    <script>
+        let userName = "";
+        let selectedLevel = 0;
+        let distance = 20; 
+        let timeSurvived = 0;
+        let gameActive = false;
+        let currentLevelConfig = {};
+        
+        const configs = {
+            1: { startDist: 20, initialSpeed: 1000, threshTime: 20, secondSpeed: 750 },
+            2: { startDist: 15, initialSpeed: 1000, threshTime: 15, secondSpeed: 750 },
+            3: { startDist: 10, initialSpeed: 1000, threshTime: 10, secondSpeed: 750 }
+        };
+
+        /* --- NAVIGASI LAYAR --- */
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function goToMenu() {
+            userName = document.getElementById('input-name').value;
+            if(!userName) return alert("Masukkan namamu!");
+            document.getElementById('welcome-text').innerText = `Halo, ${userName}!`;
+            showScreen('screen-menu');
+        }
+
+        function confirmLevel(lv) {
+            selectedLevel = lv;
+            showScreen('screen-confirm');
+        }
+
+        function backToMenu() { showScreen('screen-menu'); }
+
+        function startCountdown() {
+            showScreen('screen-countdown');
+            let count = 3;
+            const cd = setInterval(() => {
+                count--;
+                if(count > 0) {
+                    document.getElementById('countdown-text').innerText = count;
+                } else {
+                    clearInterval(cd);
+                    initGame();
+                }
+            }, 1000);
+        }
+
+        /* --- LOGIKA GAME --- */
+        let wolfTimer, gameInterval;
+
+        function initGame() {
+            showScreen('game-screen');
+            currentLevelConfig = configs[selectedLevel];
+            distance = 20; // Visual track scale
+            timeSurvived = 0;
+            gameActive = true;
+            
+            updateVisualPos();
+            generateQuestion();
+            
+            gameInterval = setInterval(() => {
+                timeSurvived++;
+                document.getElementById('timer-display').innerText = timeSurvived;
+                
+                // Dinamis Gelap Hutan
+                let darkness = Math.max(20, 60 - timeSurvived);
+                document.documentElement.style.setProperty('--lightness', `${darkness}%`);
+            }, 1000);
+
+            moveWolf();
+        }
+
+        function moveWolf() {
+            if(!gameActive) return;
+
+            let currentSpeed = (timeSurvived >= currentLevelConfig.threshTime) 
+                               ? currentLevelConfig.secondSpeed 
+                               : currentLevelConfig.initialSpeed;
+
+            wolfTimer = setTimeout(() => {
+                if(gameActive) {
+                    distance--;
+                    updateVisualPos();
+                    if(distance <= 0) endGame();
+                    else moveWolf();
+                }
+            }, currentSpeed);
+        }
+
+        function updateVisualPos() {
+            // Player diam di 80%, wolf bergerak dari 0% ke 80%
+            const wolfPos = 80 - (distance * 4); 
+            document.getElementById('wolf').style.left = `${wolfPos}%`;
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(gameInterval);
+            clearTimeout(wolfTimer);
+            document.getElementById('final-stats').innerText = 
+                `${userName}, kamu bertahan selama ${timeSurvived} detik di Level ${selectedLevel}`;
+            showScreen('screen-over');
+        }
+
+        /* --- SISTEM SOAL --- */
+        let correctAnswer;
+
+        function generateQuestion() {
+            const box = document.getElementById('question-box');
+            const container = document.getElementById('btn-container');
+            container.innerHTML = "";
+            
+            const type = Math.floor(Math.random() * 3);
+            let questionText = "";
+            let options = [];
+
+            if(type === 0) { // Hitung Cepat
+                let a = Math.floor(Math.random() * 30) + 10;
+                let b = Math.floor(Math.random() * 20) + 5;
+                correctAnswer = a + b;
+                questionText = `Berapa hasil dari ${a} + ${b}?`;
+            } 
+            else if(type === 1) { // Bangun Datar
+                const shapes = [
+                    {n: 'Lingkaran', c: 'circle'},
+                    {n: 'Persegi', c: 'square'},
+                    {n: 'Segitiga', c: 'triangle'}
+                ];
+                let s = shapes[Math.floor(Math.random() * 3)];
+                correctAnswer = s.n;
+                questionText = `<div class="shape ${s.c}"></div>Apa nama bangun ini?`;
+            }
+            else { // Berat
+                let item = Math.floor(Math.random() * 5) + 2;
+                let total = item * 10;
+                correctAnswer = 10;
+                questionText = `Jika ${item} 🍎 = ${total}g, berapa berat 1 🍎?`;
+            }
+
+            box.innerHTML = questionText;
+
+            options = [correctAnswer];
+            while(options.length < 3) {
+                let fake = (typeof correctAnswer === 'number') 
+                           ? correctAnswer + (Math.floor(Math.random() * 10) - 5)
+                           : ["Lingkaran", "Persegi", "Segitiga", "Trapesium"][Math.floor(Math.random()*4)];
+                if(!options.includes(fake) && fake !== 0) options.push(fake);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "answer-btn";
+                btn.innerText = opt;
+                btn.onclick = () => handleAnswer(opt);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(choice) {
+            if(!gameActive) return;
+            if(choice == correctAnswer) {
+                distance = Math.min(20, distance + 2);
+            } else {
+                distance = Math.max(0, distance - 2);
+            }
+            updateVisualPos();
+            if(distance <= 0) endGame();
+            else generateQuestion();
+        }
+    </script>
+</body>
+</html>
